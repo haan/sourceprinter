@@ -832,7 +832,7 @@ function renderFileList() {
   }
 
   const table = document.createElement('table');
-  table.className = 'table table-pin-rows table-pin-cols w-full table-xs sm:table-sm table-fixed';
+  table.className = 'table table-pin-rows w-full table-xs sm:table-sm table-fixed';
 
   const thead = document.createElement('thead');
   thead.innerHTML = `
@@ -1170,12 +1170,12 @@ function updateLandingSelection(file) {
 
 function handleLandingZipChange(event) {
   const file = event.target.files?.[0];
+  setLandingStatus('');
   if (!file) {
     resetLandingSelection();
     return;
   }
   updateLandingSelection(file);
-  setLandingStatus('');
 }
 
 function getDemoProjects() {
@@ -1679,6 +1679,12 @@ elements.privacyModal.addEventListener('change', () => {
 });
 
 window.addEventListener('hashchange', syncModalFromHash);
+// Some browsers restore the native file input when reloading or navigating back.
+window.addEventListener('pageshow', () => {
+  if (!elements.landing.classList.contains('hidden')) {
+    handleLandingZipChange({ target: elements.zipInput });
+  }
+});
 
 setupThemeOptions();
 setupFontOptions();
@@ -1696,5 +1702,5 @@ setSettings(state.settings);
 applySettingsToControls();
 syncModalFromHash();
 setStatus('Upload a zip to begin.');
-setLandingStatus('Select a zip or try the demo.');
+handleLandingZipChange({ target: elements.zipInput });
 showLanding();

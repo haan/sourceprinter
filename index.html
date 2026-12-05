@@ -7,23 +7,24 @@
     <title>Source Printer</title>
   </head>
   <body class="bg-base-100 text-base-content">
-    <main id="landing" class="relative flex min-h-screen items-center justify-center px-6">
-      <div class="flex w-full max-w-xl flex-col items-center gap-6 text-center">
-        <div class="space-y-3">
-          <img src="/logo.png" alt="Source Printer" class="mx-auto w-auto" />
-          <p class="text-sm text-base-content/70">Select a zip file with your student projects to preview <span class="font-semibold">locally</span>. Embedded <span class="font-semibold">.umz</span> archives (Unimozer/Java) are supported.</p>
+    <main id="landing" class="landing-screen">
+      <div class="landing-content">
+        <div class="landing-intro">
+          <h1><img src="/logo.png" alt="Source Printer" class="landing-logo" /></h1>
+          <p id="upload-hint" class="landing-description">Select a ZIP or .umz archive to preview locally.</p>
         </div>
-        <div class="flex w-full flex-col items-center gap-2">
-          <input id="zip-input" type="file" accept=".zip,.umz" class="file-input file-input-bordered w-full max-w-md" />
-          <p id="landing-meta" class="text-xs text-base-content/60">No file selected.</p>
+        <div class="upload-panel">
+          <label for="zip-input" class="sr-only">Choose your project archive</label>
+          <input id="zip-input" type="file" accept=".zip,.umz" aria-describedby="upload-hint landing-meta" class="file-input file-input-bordered w-full" />
+          <p id="landing-meta" class="sr-only" aria-live="polite">No file selected.</p>
+          <div class="landing-actions">
+            <button id="landing-upload" class="btn btn-primary" disabled>Preview</button>
+            <button id="landing-demo" class="btn btn-outline">Demo</button>
+          </div>
+          <p id="landing-status" class="landing-status" role="status"></p>
         </div>
-        <div class="flex flex-wrap justify-center gap-3">
-          <button id="landing-upload" class="btn btn-primary" disabled>Preview</button>
-          <button id="landing-demo" class="btn btn-outline">Demo</button>
-        </div>
-        <p id="landing-status" class="text-xs text-base-content/60"></p>
       </div>
-      <div class="absolute bottom-6 left-6 right-6 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+      <footer class="app-footer landing-footer">
         <span id="app-version" class="text-xs text-base-content/60">Version %APP_VERSION%</span>
         <a
           href="https://github.com/haan/sourceprinter"
@@ -33,7 +34,7 @@
         >GitHub</a>
         <a href="#help" data-modal-link="help" class="link link-primary text-xs">Help</a>
         <a href="#privacy" data-modal-link="privacy" class="link link-primary text-xs">Data privacy</a>
-      </div>
+      </footer>
     </main>
 
     <input type="checkbox" id="privacy-modal" class="modal-toggle" />
@@ -223,46 +224,37 @@
     </div>
 
     <div id="app" class="hidden min-h-screen">
-      <header class="px-6 pt-6">
-        <div class="mx-auto flex max-w-7xl items-center">
-          <img src="/logo.png" alt="Source Printer" class="h-20 w-auto ml-1" />
+      <header class="workspace-header">
+        <div class="workspace-header-inner">
+          <h1><img src="/logo.png" alt="Source Printer" class="workspace-logo" /></h1>
+          <div class="archive-panel">
+            <p id="zip-meta" class="text-xs text-base-content/60">No file selected.</p>
+            <input id="zip-input-app" type="file" accept=".zip,.umz" class="hidden" />
+            <button id="change-zip" class="btn btn-sm btn-outline">Change archive</button>
+          </div>
         </div>
       </header>
 
-      <main class="mx-auto w-full max-w-7xl space-y-6 px-6 pb-10 pt-6">
-        <section class="space-y-6">
-          <div class="rounded-box border border-base-300 bg-base-100 p-5 shadow">
-            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <p class="text-xs font-semibold uppercase tracking-[0.25em] text-base-content/70">
-                  Uploaded zip
-                </p>
-                <p id="zip-meta" class="text-xs text-base-content/60">No file selected.</p>
-              </div>
-              <div class="flex items-center gap-2">
-                <input id="zip-input-app" type="file" accept=".zip,.umz" class="hidden" />
-                <button id="change-zip" class="btn btn-xs btn-outline">Change</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="rounded-box border border-base-300 bg-base-100 p-5 shadow">
+      <main class="workspace-main">
+        <section class="source-section" aria-label="Source projects">
+          <div class="projects-panel">
             <div class="flex items-center justify-between">
-              <h2 class="text-sm font-semibold uppercase tracking-[0.2em] text-base-content/70">
+              <h2 class="panel-title">
                 Projects
               </h2>
               <span id="file-count" class="text-xs text-base-content/60">0 files</span>
             </div>
-            <div id="file-list" class="mt-4 max-h-[360px] overflow-x-auto overflow-y-auto text-sm text-base-content/80">
+            <div id="file-list" class="mt-3 max-h-[200px] overflow-x-auto overflow-y-auto text-sm text-base-content/80">
               <p class="text-xs text-base-content/60">Upload a zip to see your source files.</p>
             </div>
           </div>
         </section>
 
-        <div class="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-          <section class="rounded-box border border-base-300 bg-base-100 p-5 shadow">
+        <div class="editor-grid">
+          <section class="settings-panel" aria-labelledby="settings-heading">
             <div class="space-y-3">
-              <div class="flex justify-end">
+              <div class="settings-heading">
+                <h2 id="settings-heading" class="panel-title">Print settings</h2>
                 <label for="reset-modal" class="btn btn-xs btn-outline cursor-pointer">Reset to defaults</label>
               </div>
               <div class="collapse collapse-arrow bg-base-200">
@@ -378,33 +370,15 @@
                 </div>
               </div>
             </div>
-            <div class="mt-4">
-              <button id="download-btn" class="btn btn-primary w-full" disabled>
-                <span id="download-spinner" class="loading loading-spinner hidden"></span>
-                <span>Generate PDF files</span>
-              </button>
-              <p id="status" class="mt-2 text-xs text-base-content/70"></p>
-              <div id="progress-wrap" class="mt-3 flex justify-center hidden">
-                <div
-                  id="progress-ring"
-                  class="radial-progress text-primary"
-                  style="--value:0; --size:4.5rem; --thickness:4px;"
-                  role="progressbar"
-                  aria-label="Render progress"
-                >
-                  <span id="progress-value" class="text-xs font-medium">0%</span>
-                </div>
-              </div>
-            </div>
           </section>
 
-          <section class="relative rounded-box border border-base-300 bg-base-100 p-6 shadow">
-            <div class="flex items-center justify-between gap-4">
+          <section class="preview-panel" aria-label="Document preview">
+            <div class="preview-toolbar">
               <div>
-                <p class="text-xs uppercase tracking-[0.3em] text-base-content/70">Preview</p>
+                <p class="section-label">Preview</p>
                 <h2 id="preview-title" class="text-2xl font-semibold">Select a file</h2>
               </div>
-              <div class="flex flex-wrap items-center justify-end gap-3">
+              <div class="preview-actions">
                 <span id="preview-meta" class="text-xs text-base-content/60"></span>
                 <div id="preview-pager" class="join">
                   <button id="preview-prev-page" type="button" class="btn btn-sm join-item" aria-label="Previous preview page" title="Previous page">
@@ -415,10 +389,28 @@
                     &gt;
                   </button>
                 </div>
+                <button id="download-btn" class="btn btn-primary btn-sm" disabled>
+                  <span id="download-spinner" class="loading loading-spinner loading-xs hidden"></span>
+                  <span>Generate PDF files</span>
+                </button>
+              </div>
+            </div>
+            <div class="preview-feedback">
+              <p id="status" class="text-xs text-base-content/70" role="status"></p>
+              <div id="progress-wrap" class="flex justify-center hidden">
+                <div
+                  id="progress-ring"
+                  class="radial-progress text-primary"
+                  style="--value:0; --size:2.5rem; --thickness:3px;"
+                  role="progressbar"
+                  aria-label="Render progress"
+                >
+                  <span id="progress-value" class="text-xs font-medium">0%</span>
+                </div>
               </div>
             </div>
 
-            <div id="preview-scroll" class="mt-6 overflow-x-auto pb-2">
+            <div id="preview-scroll" tabindex="0" role="region" aria-label="Scrollable A4 page preview">
               <div id="preview-wrapper" class="mx-auto rounded-box border border-base-300 bg-white overflow-hidden">
                 <div id="preview-page-header">
                   <span id="preview-header-left"></span>
@@ -437,7 +429,7 @@
           </section>
         </div>
       </main>
-      <div class="fixed bottom-6 right-6 flex items-center gap-4">
+      <footer class="app-footer workspace-footer">
         <a
           href="https://github.com/haan/sourceprinter"
           class="link link-primary text-xs"
@@ -446,7 +438,7 @@
         >GitHub</a>
         <a href="#help" data-modal-link="help" class="link link-primary text-xs">Help</a>
         <a href="#privacy" data-modal-link="privacy" class="link link-primary text-xs">Data privacy</a>
-      </div>
+      </footer>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>
