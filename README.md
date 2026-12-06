@@ -55,6 +55,12 @@ See `deploy/README-DEPLOY.md`.
 
 Existing images must be rebuilt and containers replaced to pick up runtime security fixes. Pulling `latest` only helps after a patched SourcePrinter image has been published. Check the runtime in a running container with `docker exec sourceprinter node --version`.
 
+## Dependency maintenance
+
+`package.json` overrides Archiver's `readdir-glob` dependency to version 4 to use
+the patched minimatch 11 series. Remove this override when Archiver includes
+that dependency update. `npm test` covers directory and glob archive creation.
+
 ## Related Project
 
 Unimozer Next: https://github.com/haan/UnimozerNext

@@ -7,6 +7,7 @@ dist
 .claude
 .codex
 coverage
+tmp
 logs
 *.log
 *.local
