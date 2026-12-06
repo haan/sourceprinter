@@ -14,7 +14,8 @@ Source Printer turns a zip full of student coding projects into syntax-highlight
 - Preview with adjustable font size, line height, color scheme, and font family.
 - Language-agnostic filters: remove comments, collapse blank lines, tabs to spaces.
 - Language-specific filters shown dynamically based on detected languages (e.g. Java: Remove Javadoc, Hide initComponents(), Hide main()).
-- Per-file include checkboxes with preview selection.
+- Choose content: adjust the project folder level and include or exclude files individually or by filename across projects.
+- Format & export: adjust print settings and select a file from the preview dropdown.
 - Output as a single PDF or a zip of per-project PDFs, with optional per-project page padding.
 - Optional headers (project and file name/full path) and footer page numbers.
 - Render progress with a live radial indicator (per-file progress).

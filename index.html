@@ -146,7 +146,7 @@
             </p>
             <p>
               If your projects are nested below the top level, set the <span class="font-medium">Project folder level</span>
-              slider in the Input section to match where the project folders live (1 = top level, 2 = one folder deeper).
+              slider in the Choose content step to match where the project folders live (1 = top level, 2 = one folder deeper).
             </p>
           </section>
 
@@ -193,11 +193,11 @@
     </div>
 
     <input type="checkbox" id="reset-modal" class="modal-toggle" />
-    <div class="modal" role="dialog">
+    <div class="modal" role="dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
       <div class="modal-box max-w-sm">
-        <h2 class="text-lg font-semibold">Reset settings?</h2>
-        <p class="mt-2 text-sm text-base-content/70">
-          This will restore all settings to their defaults.
+        <h2 id="reset-title" class="text-lg font-semibold">Reset settings?</h2>
+        <p id="reset-description" class="mt-2 text-sm text-base-content/70">
+          Restore settings to their defaults.
         </p>
         <div class="mt-4 flex justify-end gap-2">
           <label for="reset-modal" class="btn btn-ghost btn-sm">Cancel</label>
@@ -226,75 +226,96 @@
     <div id="app" class="hidden min-h-screen">
       <header class="workspace-header">
         <div class="workspace-header-inner">
-          <h1><img src="/logo.png" alt="Source Printer" class="workspace-logo" /></h1>
           <div class="archive-panel">
+            <h1><img src="/logo.png" alt="Source Printer" class="workspace-logo" /></h1>
             <p id="zip-meta" class="text-xs text-base-content/60">No file selected.</p>
+          </div>
+          <nav class="workflow-steps" aria-label="Print workflow">
+            <button id="content-step-button" type="button" class="workflow-step" aria-current="step" aria-controls="content-step"><span class="step-number" aria-hidden="true">1</span>Choose content</button>
+            <button id="output-step-button" type="button" class="workflow-step" aria-controls="output-step" disabled><span class="step-number" aria-hidden="true">2</span>Format &amp; export</button>
+          </nav>
+          <div class="workflow-actions">
             <input id="zip-input-app" type="file" accept=".zip,.umz" class="hidden" />
             <button id="change-zip" class="btn btn-sm btn-outline">Change archive</button>
+            <button id="continue-to-output" type="button" class="btn btn-primary btn-sm" disabled>Continue <span aria-hidden="true">&rarr;</span></button>
+            <button id="download-btn" class="btn btn-primary btn-sm hidden" disabled>
+              <span id="download-spinner" class="loading loading-spinner loading-xs hidden"></span>
+              <span>Generate PDF files</span>
+            </button>
           </div>
         </div>
       </header>
 
       <main class="workspace-main">
-        <section class="source-section" aria-label="Source projects">
-          <div class="projects-panel">
-            <div class="flex items-center justify-between">
-              <h2 class="panel-title">
-                Projects
-              </h2>
-              <span id="file-count" class="text-xs text-base-content/60">0 files</span>
-            </div>
-            <div id="file-list" class="mt-3 max-h-[200px] overflow-x-auto overflow-y-auto text-sm text-base-content/80">
-              <p class="text-xs text-base-content/60">Upload a zip to see your source files.</p>
-            </div>
-          </div>
-        </section>
-
-        <div class="editor-grid">
-          <section class="settings-panel" aria-labelledby="settings-heading">
-            <div class="space-y-3">
-              <div class="settings-heading">
-                <h2 id="settings-heading" class="panel-title">Print settings</h2>
-                <label for="reset-modal" class="btn btn-xs btn-outline cursor-pointer">Reset to defaults</label>
+        <section id="content-step" aria-labelledby="content-step-button">
+          <div class="editor-grid content-grid">
+            <section class="settings-panel" aria-labelledby="content-heading">
+              <div class="settings-heading pane-heading">
+                <h2 id="content-heading" class="panel-title">Content</h2>
+                <button type="button" data-reset-scope="content" class="btn btn-sm btn-ghost">Reset to defaults</button>
               </div>
-              <div class="collapse collapse-arrow bg-base-200">
-                <input type="radio" name="settings-accordion" />
-                <div class="collapse-title text-sm font-semibold">Input</div>
-                <div class="collapse-content">
-                  <div class="grid gap-3">
-                    <label class="form-control">
-                      <span class="label-text text-sm font-medium">Project folder level</span>
+              <div class="settings-sections">
+                <div class="content-setting">
+                  <label class="project-level-control">
+                    <span>Project folder level</span>
+                    <span class="project-level-slider">
                       <input id="project-level" type="range" min="1" max="3" step="1" value="1" class="range range-primary" />
-                      <div class="mt-1 flex w-full justify-between px-2 text-xs text-base-content/60">
-                        <span>1</span>
-                        <span>2</span>
-                        <span>3</span>
-                      </div>
-                    </label>
+                      <span class="project-level-ticks" aria-hidden="true"><span>1</span><span>2</span><span>3</span></span>
+                    </span>
+                  </label>
+                </div>
+                <div class="content-setting">
+                  <h3 class="text-sm font-semibold">Files to include</h3>
+                  <p class="setting-hint">Uncheck to exclude across projects.</p>
+                  <div id="exclude-files-section" class="max-h-64 overflow-y-auto pr-1 text-xs">
+                    <p>Upload a zip to see detected filenames.</p>
                   </div>
                 </div>
               </div>
+            </section>
+            <section class="projects-panel" aria-label="Source projects">
+              <div class="pane-heading">
+                <h2 class="panel-title">Projects</h2>
+                <div class="projects-status">
+                  <span id="file-count" class="text-xs text-base-content/60">0 files</span>
+                  <p id="content-status" class="workflow-status" role="status"></p>
+                </div>
+              </div>
+              <div id="file-list" class="overflow-x-auto overflow-y-auto text-sm text-base-content/80">
+                <p>Upload a zip to see your source files.</p>
+              </div>
+              <p id="selection-count" class="selection-summary" role="status"></p>
+            </section>
+          </div>
+        </section>
 
+        <section id="output-step" class="editor-grid hidden" aria-labelledby="output-step-button">
+          <section class="settings-panel" aria-labelledby="settings-heading">
+            <div class="settings-heading pane-heading">
+              <h2 id="settings-heading" class="panel-title">Print settings</h2>
+              <button type="button" data-reset-scope="print" class="btn btn-sm btn-ghost">Reset to defaults</button>
+            </div>
+            <div class="settings-sections">
               <div class="collapse collapse-arrow bg-base-200">
-                <input type="radio" name="settings-accordion" checked />
+                <input type="checkbox" aria-label="Design" checked />
                 <div class="collapse-title text-sm font-semibold">Design</div>
                 <div class="collapse-content">
                   <div class="grid gap-3">
                     <label class="form-control">
-                      <span class="label-text text-sm font-medium">Font size</span>
+                      <span class="setting-label"><span class="label-text text-sm font-medium">Font size</span><span id="font-size-value">12 px</span></span>
                       <input id="font-size" type="range" min="9" max="18" value="12" class="range range-primary" />
-                      <span id="font-size-value" class="mt-1 text-xs text-base-content/70">12 px</span>
                     </label>
 
                     <label class="form-control">
-                      <span class="label-text text-sm font-medium">Line height</span>
+                      <span class="setting-label"><span class="label-text text-sm font-medium">Line height</span><span id="line-height-value">1.5</span></span>
                       <input id="line-height" type="range" min="1.2" max="2" step="0.05" value="1.5" class="range range-primary" />
-                      <span id="line-height-value" class="mt-1 text-xs text-base-content/70">1.5</span>
                     </label>
 
                     <div class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2">
-                      <span class="label-text text-sm font-medium">Tabs to spaces</span>
+                      <label for="tabs-to-spaces-toggle" class="label-text text-sm font-medium">Tabs to spaces</label>
                       <input id="tabs-to-spaces-toggle" type="checkbox" class="toggle toggle-primary" />
+                      <label for="filter-blanklines-toggle" class="label-text text-sm font-medium">Collapse blank lines</label>
+                      <input id="filter-blanklines-toggle" type="checkbox" class="toggle toggle-primary justify-self-end" />
                     </div>
 
 
@@ -312,32 +333,19 @@
               </div>
 
               <div class="collapse collapse-arrow bg-base-200">
-                <input type="radio" name="settings-accordion" />
-                <div class="collapse-title text-sm font-semibold">Filter</div>
+                <input type="checkbox" aria-label="Content filters" />
+                <div class="collapse-title text-sm font-semibold">Content filters</div>
                 <div class="collapse-content">
                   <div class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2">
-                    <span class="label-text">Remove comments</span>
+                    <label for="filter-comments-toggle" class="label-text">Remove comments</label>
                     <input id="filter-comments-toggle" type="checkbox" class="toggle toggle-primary justify-self-end" />
-
-                    <span class="label-text">Collapse blank lines</span>
-                    <input id="filter-blanklines-toggle" type="checkbox" class="toggle toggle-primary justify-self-end" />
                   </div>
                   <div id="language-filter-section"></div>
                 </div>
               </div>
 
               <div class="collapse collapse-arrow bg-base-200">
-                <input type="radio" name="settings-accordion" />
-                <div class="collapse-title text-sm font-semibold">Exclude Files</div>
-                <div class="collapse-content">
-                  <div id="exclude-files-section" class="max-h-64 overflow-y-auto pr-1 text-xs">
-                    <p class="text-xs text-base-content/60">Upload a zip to see detected filenames.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="collapse collapse-arrow bg-base-200">
-                <input type="radio" name="settings-accordion" />
+                <input type="checkbox" aria-label="Output" />
                 <div class="collapse-title text-sm font-semibold">Output</div>
                 <div class="collapse-content">
                   <div class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2">
@@ -373,40 +381,38 @@
           </section>
 
           <section class="preview-panel" aria-label="Document preview">
-            <div class="preview-toolbar">
-              <div>
-                <p class="section-label">Preview</p>
-                <h2 id="preview-title" class="text-2xl font-semibold">Select a file</h2>
-              </div>
-              <div class="preview-actions">
-                <span id="preview-meta" class="text-xs text-base-content/60"></span>
-                <div id="preview-pager" class="join">
-                  <button id="preview-prev-page" type="button" class="btn btn-sm join-item" aria-label="Previous preview page" title="Previous page">
-                    &lt;
-                  </button>
-                  <select id="preview-page-select" class="select select-bordered select-sm join-item min-w-28" aria-label="Preview page"></select>
-                  <button id="preview-next-page" type="button" class="btn btn-sm join-item" aria-label="Next preview page" title="Next page">
-                    &gt;
-                  </button>
-                </div>
-                <button id="download-btn" class="btn btn-primary btn-sm" disabled>
-                  <span id="download-spinner" class="loading loading-spinner loading-xs hidden"></span>
-                  <span>Generate PDF files</span>
-                </button>
+            <div class="preview-heading pane-heading">
+              <h2 class="panel-title">Preview</h2>
+              <div class="preview-file-info">
+                <label for="preview-file-select" class="sr-only">Preview file</label>
+                <select id="preview-file-select" class="select select-bordered select-sm"></select>
+                <h3 id="preview-title" class="sr-only">Select a file</h3>
+                <span id="preview-meta" class="sr-only"></span>
               </div>
             </div>
-            <div class="preview-feedback">
-              <p id="status" class="text-xs text-base-content/70" role="status"></p>
-              <div id="progress-wrap" class="flex justify-center hidden">
-                <div
-                  id="progress-ring"
-                  class="radial-progress text-primary"
-                  style="--value:0; --size:2.5rem; --thickness:3px;"
-                  role="progressbar"
-                  aria-label="Render progress"
-                >
-                  <span id="progress-value" class="text-xs font-medium">0%</span>
+            <div class="preview-toolbar">
+              <div class="preview-feedback">
+                <p id="status" class="text-xs text-base-content/70" role="status"></p>
+                <div id="progress-wrap" class="flex justify-center hidden">
+                  <div
+                    id="progress-ring"
+                    class="radial-progress text-primary"
+                    style="--value:0; --size:2.5rem; --thickness:3px;"
+                    role="progressbar"
+                    aria-label="Render progress"
+                  >
+                    <span id="progress-value" class="text-xs font-medium">0%</span>
+                  </div>
                 </div>
+              </div>
+              <div id="preview-pager" class="join">
+                <button id="preview-prev-page" type="button" class="btn btn-sm join-item" aria-label="Previous preview page" title="Previous page">
+                  &lt;
+                </button>
+                <select id="preview-page-select" class="select select-bordered select-sm join-item min-w-28" aria-label="Preview page"></select>
+                <button id="preview-next-page" type="button" class="btn btn-sm join-item" aria-label="Next preview page" title="Next page">
+                  &gt;
+                </button>
               </div>
             </div>
 
@@ -427,7 +433,7 @@
             </div>
 
           </section>
-        </div>
+        </section>
       </main>
       <footer class="app-footer workspace-footer">
         <a

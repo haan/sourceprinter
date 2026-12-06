@@ -169,6 +169,14 @@ const elements = {
   changeZip: document.querySelector('#change-zip'),
   fileCount: document.querySelector('#file-count'),
   fileList: document.querySelector('#file-list'),
+  contentStep: document.querySelector('#content-step'),
+  outputStep: document.querySelector('#output-step'),
+  contentStepButton: document.querySelector('#content-step-button'),
+  outputStepButton: document.querySelector('#output-step-button'),
+  continueToOutput: document.querySelector('#continue-to-output'),
+  contentStatus: document.querySelector('#content-status'),
+  selectionCount: document.querySelector('#selection-count'),
+  previewFileSelect: document.querySelector('#preview-file-select'),
   projectLevel: document.querySelector('#project-level'),
   fontSize: document.querySelector('#font-size'),
   fontSizeValue: document.querySelector('#font-size-value'),
@@ -189,6 +197,10 @@ const elements = {
   languageFilterSection: document.querySelector('#language-filter-section'),
   excludeFilesSection: document.querySelector('#exclude-files-section'),
   resetSettings: document.querySelector('#reset-settings'),
+  resetModal: document.querySelector('#reset-modal'),
+  resetTitle: document.querySelector('#reset-title'),
+  resetDescription: document.querySelector('#reset-description'),
+  resetButtons: document.querySelectorAll('[data-reset-scope]'),
   helpModal: document.querySelector('#help-modal'),
   privacyModal: document.querySelector('#privacy-modal'),
   modalLinks: document.querySelectorAll('[data-modal-link]'),
@@ -264,6 +276,7 @@ const state = {
 };
 
 let activeEventSource = null;
+let resetScope = null;
 
 const modalMap = {
   help: elements.helpModal,
@@ -334,6 +347,8 @@ function saveStoredSettings() {
 function setStatus(message, isError = false) {
   elements.status.textContent = message;
   elements.status.classList.toggle('text-error', isError);
+  elements.contentStatus.textContent = isError || state.isLoading || !state.projects.length ? message : '';
+  elements.contentStatus.classList.toggle('text-error', isError);
 }
 
 function setLandingStatus(message, isError = false) {
@@ -349,9 +364,52 @@ function showLanding() {
 function showApp() {
   elements.landing.classList.add('hidden');
   elements.app.classList.remove('hidden');
-  window.requestAnimationFrame(() => {
-    updatePreviewPagination();
-  });
+  showWorkflowStep(1, false);
+}
+
+function showWorkflowStep(step, moveFocus = true) {
+  if (state.isLoading || (step === 2 && !hasIncludedFiles())) return;
+  const isOutput = step === 2;
+  elements.contentStep.classList.toggle('hidden', isOutput);
+  elements.outputStep.classList.toggle('hidden', !isOutput);
+  elements.continueToOutput.classList.toggle('hidden', isOutput);
+  elements.downloadBtn.classList.toggle('hidden', !isOutput);
+  const activeButton = isOutput ? elements.outputStepButton : elements.contentStepButton;
+  const inactiveButton = isOutput ? elements.contentStepButton : elements.outputStepButton;
+  activeButton.setAttribute('aria-current', 'step');
+  inactiveButton.removeAttribute('aria-current');
+  if (isOutput) {
+    updatePreviewFileOptions();
+    renderPreview();
+    window.requestAnimationFrame(updatePreviewPagination);
+  }
+  if (moveFocus) {
+    activeButton.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+}
+
+function updatePreviewFileOptions() {
+  elements.previewFileSelect.replaceChildren();
+  for (const project of state.projects) {
+    const group = document.createElement('optgroup');
+    group.label = project.name;
+    for (const file of project.files) {
+      if (file.included === false) continue;
+      const option = document.createElement('option');
+      option.value = `${project.name}:::${file.path}`;
+      option.textContent = file.path;
+      group.appendChild(option);
+    }
+    if (group.children.length) elements.previewFileSelect.appendChild(group);
+  }
+  const selection = state.fileIndex.get(state.selectedFileId);
+  if (!selection || selection.file.included === false) {
+    state.selectedFileId = elements.previewFileSelect.options[0]?.value ?? null;
+    state.currentPreviewPage = 1;
+    renderFileList();
+  }
+  elements.previewFileSelect.value = state.selectedFileId ?? '';
 }
 
 function hasIncludedFiles() {
@@ -360,11 +418,24 @@ function hasIncludedFiles() {
 
 function updateDownloadButtonState() {
   elements.downloadBtn.disabled = state.isLoading || !state.zipFile || !hasIncludedFiles();
+  const cannotContinue = state.isLoading || !hasIncludedFiles();
+  elements.continueToOutput.disabled = cannotContinue;
+  elements.outputStepButton.disabled = cannotContinue;
+  elements.contentStepButton.disabled = state.isLoading;
+  elements.changeZip.disabled = state.isLoading;
+  elements.resetButtons.forEach((button) => { button.disabled = state.isLoading; });
+  const included = state.projects.reduce((sum, project) => sum + project.files.filter((file) => file.included !== false).length, 0);
+  elements.selectionCount.textContent = included
+    ? `${included} file${included === 1 ? '' : 's'} selected`
+    : 'Select at least one source file to continue.';
 }
 
 function setLoading(isLoading) {
   state.isLoading = isLoading;
   elements.downloadSpinner.classList.toggle('hidden', !isLoading);
+  if (!isLoading && state.projects.length && !elements.contentStatus.classList.contains('text-error')) {
+    elements.contentStatus.textContent = '';
+  }
   updateDownloadButtonState();
 }
 
@@ -727,17 +798,15 @@ function renderLanguageFilters() {
         .map(({ id, label }) => {
           const checked = Boolean(state.settings.languageFilters?.[language]?.[id]);
           return `
-            <div class="form-control">
-              <label class="label cursor-pointer gap-2 justify-start">
-                <input type="checkbox" class="toggle toggle-xs toggle-primary"
+              <label class="language-filter-row">
+                <span>${label}</span>
+                <input type="checkbox" class="toggle toggle-primary"
                   data-lang-filter-lang="${language}" data-lang-filter-id="${id}"
                   ${checked ? 'checked' : ''} />
-                <span class="label-text">${label}</span>
-              </label>
-            </div>`;
+              </label>`;
         })
         .join('');
-      return `<div class="mt-2"><p class="text-xs font-semibold text-base-content/60 mb-1">${languageLabel} filters</p>${rows}</div>`;
+      return `<div class="language-filter-group"><p>${languageLabel} filters</p>${rows}</div>`;
     })
     .join('');
 
@@ -812,7 +881,7 @@ function renderExcludeFiles() {
     count.textContent = `${group.files.length} file${group.files.length === 1 ? '' : 's'}`;
 
     const row = document.createElement('label');
-    row.className = 'flex min-w-0 cursor-pointer items-center gap-2 rounded px-1 py-1 hover:bg-base-300/60';
+    row.className = 'flex min-w-0 cursor-pointer items-center gap-2 rounded-field px-1 py-1 hover:bg-base-300/60';
     row.appendChild(checkbox);
     row.appendChild(name);
     row.appendChild(count);
@@ -852,8 +921,6 @@ function renderFileList() {
 
       const row = document.createElement('tr');
       row.dataset.fileId = fileId;
-      row.className = 'cursor-pointer';
-      const isSelected = fileId === state.selectedFileId;
 
       if (index === 0) {
         const projectCell = document.createElement('td');
@@ -879,15 +946,6 @@ function renderFileList() {
         renderExcludeFiles();
         updateDownloadButtonState();
       });
-      checkbox.addEventListener('click', (event) => {
-        event.stopPropagation();
-      });
-
-      label.addEventListener('click', (event) => {
-        if (event.target !== checkbox) {
-          event.preventDefault();
-        }
-      });
 
       const nameSpan = document.createElement('span');
       nameSpan.className = 'label-text truncate';
@@ -897,17 +955,11 @@ function renderFileList() {
       label.appendChild(checkbox);
       label.appendChild(nameSpan);
       fileCell.appendChild(label);
-      if (isSelected) {
-        fileCell.classList.add('bg-primary/10');
-      }
 
       const pathCell = document.createElement('td');
       pathCell.className = 'text-xs text-base-content/60 truncate';
       pathCell.title = file.path;
       pathCell.textContent = file.path;
-      if (isSelected) {
-        pathCell.classList.add('bg-primary/10');
-      }
 
       row.appendChild(fileCell);
       row.appendChild(pathCell);
@@ -919,15 +971,6 @@ function renderFileList() {
   table.appendChild(tbody);
   elements.fileList.appendChild(table);
 
-  if (state.selectedFileId) {
-    const selectedProject = state.fileIndex.get(state.selectedFileId)?.project?.name;
-    if (selectedProject) {
-      const projectCell = table.querySelector(`td[data-project-cell="${CSS.escape(selectedProject)}"]`);
-      if (projectCell) {
-        projectCell.classList.add('bg-primary/10');
-      }
-    }
-  }
 }
 
 function renderPreview() {
@@ -1338,6 +1381,7 @@ async function handleAppZipChange(event) {
     event.target.value = '';
     setLoading(false);
   }
+  showWorkflowStep(1);
 }
 
 function handleChangeZipClick() {
@@ -1371,22 +1415,6 @@ function handleDemoMode() {
   updateDownloadButtonState();
   setStatus('Demo mode: upload a zip to generate PDFs.');
   showApp();
-}
-
-function handleFileListClick(event) {
-  if (event.target.closest('input[type="checkbox"]')) {
-    return;
-  }
-  const row = event.target.closest('tr[data-file-id]');
-  if (!row) return;
-  if (state.selectedFileId !== row.dataset.fileId) {
-    state.currentPreviewPage = 1;
-    state.previewPageCount = 1;
-    state.previewPages = [{ start: 0, end: 0 }];
-  }
-  state.selectedFileId = row.dataset.fileId;
-  renderFileList();
-  renderPreview();
 }
 
 async function handleDownload() {
@@ -1558,7 +1586,15 @@ elements.landingUpload.addEventListener('click', handleLandingUpload);
 elements.landingDemo.addEventListener('click', handleDemoMode);
 elements.zipInputApp.addEventListener('change', handleAppZipChange);
 elements.changeZip.addEventListener('click', handleChangeZipClick);
-elements.fileList.addEventListener('click', handleFileListClick);
+elements.contentStepButton.addEventListener('click', () => showWorkflowStep(1));
+elements.outputStepButton.addEventListener('click', () => showWorkflowStep(2));
+elements.continueToOutput.addEventListener('click', () => showWorkflowStep(2));
+elements.previewFileSelect.addEventListener('change', (event) => {
+  state.selectedFileId = event.target.value;
+  state.currentPreviewPage = 1;
+  renderFileList();
+  renderPreview();
+});
 elements.downloadBtn.addEventListener('click', () => {
   if (elements.downloadBtn.disabled) return;
   elements.confirmDownloadModal.checked = true;
@@ -1650,12 +1686,41 @@ elements.filterBlankLinesToggle.addEventListener('change', (event) => {
   setSettings({ collapseBlankLines: event.target.checked });
 });
 
-elements.resetSettings.addEventListener('click', () => {
-  state.settings = createDefaultSettings();
-  setSettings(state.settings);
-  applySettingsToControls();
-  document.querySelector('#reset-modal').checked = false;
-  void reloadZipProjects();
+elements.resetButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    if (state.isLoading) return;
+    resetScope = button.dataset.resetScope;
+    elements.resetTitle.textContent = resetScope === 'print' ? 'Reset print settings?' : 'Reset content?';
+    elements.resetDescription.textContent = resetScope === 'print'
+      ? 'Restore design, content filters, and output settings to their defaults.'
+      : 'Restore folder level 1 and include all source files.';
+    elements.resetModal.checked = true;
+  });
+});
+
+elements.resetSettings.addEventListener('click', async () => {
+  if (state.isLoading || !resetScope) return;
+  const scope = resetScope;
+  resetScope = null;
+  elements.resetModal.checked = false;
+  if (scope === 'print') {
+    setSettings({ ...createDefaultSettings(), projectLevel: state.settings.projectLevel });
+    applySettingsToControls();
+  } else {
+    const regroup = state.settings.projectLevel !== DEFAULT_SETTINGS.projectLevel;
+    setSettings({ projectLevel: DEFAULT_SETTINGS.projectLevel });
+    applySettingsToControls();
+    if (regroup) await reloadZipProjects();
+    state.projects.forEach((project) => {
+      project.files.forEach((file) => { file.included = true; });
+    });
+    renderFileList();
+    renderExcludeFiles();
+    updatePreviewFileOptions();
+    renderPreview();
+    updateDownloadButtonState();
+  }
+  document.querySelector(`[data-reset-scope="${scope}"]`).focus({ preventScroll: true });
 });
 
 elements.modalLinks.forEach((link) => {
